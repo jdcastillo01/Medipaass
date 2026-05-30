@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="icon" type="image/png" href="descarga.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medipass Pro - Sistema Integral</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { 
+            --primary: #26a69a; 
+            --primary-dark: #1f8a7f; 
+            --bg: #f0f4f3; 
+            --sidebar-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-light: #7f8c8d;
+            --white: #ffffff;
+            --accent: #ff9800;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: var(--bg); display: flex; color: var(--text-main); min-height: 100vh; flex-direction: row; }
+
+        /* Estructura Base (Desktop) */
+        .sidebar { width: 260px; background: var(--sidebar-bg); border-right: 1px solid #e0e6e5; min-height: 100vh; position: fixed; z-index: 100; }
+        .sidebar-header { background: var(--primary); color: white; padding: 25px; font-weight: 800; font-size: 20px; text-align: center; }
+        .sidebar nav ul { list-style: none; margin-top: 20px; }
+        .sidebar nav ul li { padding: 14px 25px; margin: 4px 15px; cursor: pointer; border-radius: 8px; color: var(--text-light); display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; transition: 0.2s; }
+        .sidebar nav ul li.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(38, 166, 154, 0.3); }
+
+        .main { margin-left: 260px; width: calc(100% - 260px); flex: 1; min-width: 0; }
+        header { background: var(--white); padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e0e6e5; position: sticky; top: 0; z-index: 90; }
+        .content { padding: 30px; max-width: 1200px; margin: 0 auto; }
+        
+        .card { background: var(--white); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.05); overflow: hidden; margin-bottom: 30px; border: 1px solid rgba(0,0,0,0.03); }
+        .card-header { background: var(--primary); color: white; padding: 15px 25px; font-size: 15px; font-weight: 600; }
+        
+        /* Formulario Grid */
+        .form-container { padding: 30px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; }
+        .input-group label { font-size: 11px; font-weight: 700; color: var(--text-light); text-transform: uppercase; }
+        .input-group input, .input-group select { padding: 10px; border: 1.5px solid #edf2f1; border-radius: 6px; outline: none; font-size: 13px; width: 100%; }
+
+        .section-divider { grid-column: span 2; padding: 12px; background: #f8fbfa; border-radius: 8px; color: var(--primary); font-weight: 800; font-size: 12px; text-align: center; margin: 10px 0; border: 1px solid #eef5f4; }
+        
+        /* Botones */
+        .btn-footer { padding: 0 30px 30px; display: flex; gap: 12px; flex-wrap: wrap; }
+        .btn { padding: 12px 25px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 700; text-transform: uppercase; transition: 0.3s; }
+        .btn-reg { background: var(--primary); color: white; }
+        .btn-edit { background: var(--accent); color: white; }
+        .btn-lim { background: #ecf0f1; color: #7f8c8d; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px 25px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+        th { background: #f8fbfa; color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 11px; }
+
+        /* Visualización de la Ficha / Plantilla PDF */
+        #plantilla-pdf { background: white; padding: 40px; color: #333; }
+        .pdf-header { border-bottom: 4px solid var(--primary); padding-bottom: 15px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: flex-start; }
+        .pdf-section-title { background: #f0f7f6; padding: 8px; font-size: 12px; font-weight: 800; color: var(--primary-dark); margin: 15px 0 10px 0; border-left: 4px solid var(--primary); text-transform: uppercase; }
+        
+        .pdf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+        .pdf-item { font-size: 12px; border-bottom: 1px solid #f2f2f2; padding: 8px 0; display: flex; flex-direction: row; justify-content: flex-start; }
+        .pdf-item b { color: #555; width: 170px; flex-shrink: 0; font-size: 11px; }
+        .pdf-item span { color: #000; font-weight: 600; word-break: break-word; }
+
+        /* DISEÑO MÓVIL OPTIMIZADO (EVITA COLISIONES) */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { 
+                width: 100%; 
+                min-height: auto; 
+                position: relative; 
+                border-right: none; 
+                border-bottom: 1px solid #e0e6e5; 
+            }
+            .sidebar-header { padding: 15px; }
+            .sidebar nav ul { display: flex; overflow-x: auto; margin-top: 0; padding: 10px; }
+            .sidebar nav ul li { margin: 0 5px; white-space: nowrap; padding: 10px 15px; }
+            
+            .main { margin-left: 0; width: 100%; }
+            header { padding: 15px 20px; flex-direction: column; gap: 10px; text-align: center; }
+            .content { padding: 15px; }
+            
+            .form-container { grid-template-columns: 1fr; padding: 15px; }
+            .section-divider { grid-column: span 1; }
+            .btn-footer { flex-direction: column; gap: 10px; padding: 0 15px 20px; }
+            .btn { width: 100%; text-align: center; }
+
+            /* Ajuste Crítico de Ficha en Móviles */
+            #plantilla-pdf { padding: 20px 15px; }
+            .pdf-header { flex-direction: column; gap: 15px; text-align: center; }
+            .pdf-header div { width: 100% !important; text-align: center !important; }
+            .pdf-grid { grid-template-columns: 1fr; gap: 0; }
+            .pdf-item { flex-direction: column; padding: 10px 0; border-bottom: 1px solid #edf2f1; }
+            .pdf-item b { width: 100%; margin-bottom: 3px; color: var(--primary-dark); font-size: 10px; }
+            .pdf-item span { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        if (sessionStorage.getItem('medipass_auth') !== 'true') {
+            window.location.href = 'login.html';
+        }
+        function cerrarSesion() { location.href = 'login.html'; }
+        function limpiarRUT(rut) { return rut.replace(/[^0-9kK]/g, '').toUpperCase(); }
+    </script>
+
+    <div class="sidebar">
+        <div class="sidebar-header">MEDIPASS</div>
+        <nav>
+            <ul>
+                <li id="li-registrar" class="active" onclick="showSec('registrar')"><span>📝</span> Registrar</li>
+                <li id="li-consultar" onclick="showSec('consultar')"><span>🔍</span> Consultar</li>
+                <li id="li-usuarios" onclick="showSec('usuarios')"><span>👥</span> Usuarios</li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="main">
+        <header>
+            <h2 id="header-title" style="font-weight: 700; color: var(--primary);">Registrar</h2>
+            <div onclick="cerrarSesion()" style="cursor:pointer; font-weight: 600; color: var(--text-light);">Cerrar Sesión 🚪</div>
+        </header>
+
+        <div class="content">
+            <div id="sec-registrar" class="card">
+                <div class="card-header" id="form-title">Nueva Planilla Médica</div>
+                <div class="form-container">
+                    <div class="input-group"><label>Rut Del Paciente</label><input type="text" id="i_rut"></div>
+                    <div class="input-group"><label>Nombre Del Paciente</label><input type="text" id="i_nom"></div>
+                    <div class="input-group"><label>Fecha de otorgamiento</label><input type="date" id="i_f_oto"></div>
+                    <div class="input-group"><label>Lugar de otorgamiento</label><input type="text" id="i_lug_oto" placeholder="Ej: CENTRO MÉDICO FARMA PLUS 2016"></div>
+                    <div class="input-group"><label>Nombre del Medico</label><input type="text" id="i_med"></div>
+                    <div class="input-group"><label>Razón Social</label><input type="text" id="i_raz"></div>
+                    <div class="input-group"><label>Rut Del Empleador</label><input type="text" id="i_r_emp"></div>
+                    <div class="input-group"><label>Fecha Medica</label><input type="date" id="i_f_med"></div>
+                    <div class="input-group"><label>Fecha Empleador</label><input type="date" id="i_f_emp"></div>
+                    <div class="input-group"><label>Fecha CCAF</label><input type="date" id="i_f_ccaf"></div>
+                    <div class="input-group"><label>Fecha Compin</label><input type="date" id="i_f_com"></div>
+                    <div class="input-group">
+                        <label>Tipo de Licencia</label>
+                        <select id="i_tipo_licencia">
+                            <option value="1">1. Enfermedad o Accidente Común</option>
+                            <option value="2">2. Prórroga de Medicina Preventiva</option>
+                            <option value="3">3. Maternal Pre y Postnatal</option>
+                            <option value="4">4. Enfermedad Grave Niño Menor de 1 Año</option>
+                            <option value="5">5. Accidente del Trabajo o Trayecto</option>
+                            <option value="6">6. Enfermedad Profesional</option>
+                            <option value="7">7. Patología del Embarazo</option>
+                            <option value="8">8. Medicina general</option>
+                        </select>
+                    </div>
+
+                    <div class="section-divider">Datos de la segunda planilla</div>
+
+                    <div class="input-group"><label>Edad del Paciente</label><input type="number" id="i_edad"></div>
+                    <div class="input-group"><label>Sexo del Paciente</label><select id="i_sexo"><option>Masculino</option><option>Femenino</option></select></div>
+                    <div class="input-group"><label>Inicio del Reposo</label><input type="date" id="i_f_ini"></div>
+                    <div class="input-group"><label>N° Días</label><input type="number" id="i_dias"></div>
+                    <div class="input-group"><label>Dirección Del Paciente</label><input type="text" id="i_dir"></div>
+                    <div class="input-group"><label>Teléfono Del Paciente</label><input type="text" id="i_tel"></div>
+                    <div class="input-group"><label>Fecha de Término</label><input type="date" id="i_f_ter"></div>
+                    <div class="input-group">
+                        <label>Tipo de Reposo</label>
+                        <select id="i_tipo_reposo">
+                            <option value="Reposo TOTAL">Reposo TOTAL</option>
+                            <option value="Reposo PARCIAL MAÑANA">Reposo PARCIAL MAÑANA</option>
+                            <option value="Reposo PARCIAL TARDE">Reposo PARCIAL TARDE</option>
+                            <option value="Reposo PARCIAL NOCHE">Reposo PARCIAL NOCHE</option>
+                        </select>
+                    </div>
+                    <div class="input-group"><label>Entidad Que Pronuncia</label><input type="text" id="i_ent"></div>
+                    <div class="input-group"><label>Folio</label><input type="text" id="i_folio"></div>
+                    <div class="input-group"><label>Código de Verificación</label><input type="text" id="i_cod"></div>
+                </div>
+                <div class="btn-footer">
+                    <button class="btn btn-reg" id="btn-save" onclick="guardarPlanilla()">Registrar Planilla</button>
+                    <button class="btn btn-lim" onclick="location.reload()">Limpiar Formulario</button>
+                </div>
+            </div>
+
+            <div id="sec-consultar" style="display:none;">
+                <div class="card" style="padding:30px;">
+                    <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                        <div class="input-group" style="flex:1; min-width: 250px;">
+                            <label>Consultar por RUT o Folio</label>
+                            <input type="text" id="bus_filtro" placeholder="Ej: 12.345.678-9 o 987654">
+                        </div>
+                        <button class="btn btn-reg" onclick="buscarFicha()">Buscar Licencia</button>
+                    </div>
+                </div>
+
+                <div id="ficha-container" class="card" style="display:none; padding:20px; text-align:center;">
+                    <h2 style="color:var(--primary); margin-bottom:20px;">Registro Encontrado</h2>
+                    <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                        <button class="btn btn-reg" onclick="descargarPDF()">📥 Descargar PDF</button>
+                        <button class="btn btn-edit" onclick="habilitarEdicion()">✏️ Editar Información</button>
+                        <button class="btn btn-lim" onclick="limpiarBusqueda()">Limpiar Búsqueda</button>
+                    </div>
+                    
+                    <div id="plantilla-pdf" style="display:block;">
+                        <div class="pdf-header">
+                            <div style="text-align: left;"><h1 style="color:var(--primary); margin:0; font-size:24px;">MEDIPASS</h1><small>COMPROBANTE OFICIAL DE LICENCIA</small></div>
+                            <div style="text-align:right"><strong id="pdf_folio_top">FOLIO: -</strong><br><small id="pdf_fecha_gen"></small></div>
+                        </div>
+                        
+                        <div class="pdf-section-title">Información de la Licencia</div>
+                        <div class="pdf-grid" id="pdf-bloque-1"></div>
+                        
+                        <div class="pdf-section-title">Datos del Paciente y Reposo</div>
+                        <div class="pdf-grid" id="pdf-bloque-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sec-usuarios" style="display:none;">
+                <div class="card">
+                    <div class="card-header">Usuarios del Sistema</div>
+                    <table>
+                        <thead><tr><th>Id</th><th>Usuario</th></tr></thead>
+                        <tbody id="tabla-usuarios"><tr><td>1</td><td>admin_nova2026</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCfn89wEO2Hu0HpcvqKMgPj87VXSJ7K8t4",
+            authDomain: "medipass-sistema.firebaseapp.com",
+            databaseURL: "https://medipass-sistema-default-rtdb.firebaseio.com",
+            projectId: "medipass-sistema",
+            storageBucket: "medipass-sistema.firebasestorage.app",
+            messagingSenderId: "500116975368",
+            appId: "1:500116975368:web:5a1421479c9735f0e646bd"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let editMode = false;
+        let actual = null;
+
+        function showSec(id) {
+            document.querySelectorAll('.content > div').forEach(d => d.style.display = 'none');
+            document.getElementById('sec-' + id).style.display = 'block';
+            document.getElementById('header-title').innerText = id.charAt(0).toUpperCase() + id.slice(1);
+            document.querySelectorAll('.sidebar li').forEach(li => li.classList.remove('active'));
+            document.getElementById('li-' + id).classList.add('active');
+        }
+
+        function guardarPlanilla() {
+            const folio = document.getElementById('i_folio').value.trim();
+            const rutRaw = document.getElementById('i_rut').value;
+            const rutLimpio = limpiarRUT(rutRaw);
+
+            if(!rutLimpio || !folio) return alert("RUT y Folio son obligatorios.");
+
+            database.ref('licencias').once('value', (snapshot) => {
+                const registros = snapshot.val();
+                
+                if(!editMode && registros) {
+                    const yaExisteRUT = Object.values(registros).some(x => limpiarRUT(x.rut) === rutLimpio);
+                    if(yaExisteRUT) {
+                        return alert("⚠️ Error: Ya existe un paciente registrado con este RUT.");
+                    }
+                }
+
+                const data = {
+                    rut: rutLimpio,
+                    nom: document.getElementById('i_nom').value,
+                    f_oto: document.getElementById('i_f_oto').value,
+                    lug_oto: document.getElementById('i_lug_oto').value || "CENTRO MÉDICO FARMA PLUS 2016",
+                    med: document.getElementById('i_med').value,
+                    raz: document.getElementById('i_raz').value,
+                    r_emp: document.getElementById('i_r_emp').value,
+                    f_med: document.getElementById('i_f_med').value,
+                    f_emp: document.getElementById('i_f_emp').value,
+                    f_cca: document.getElementById('i_f_ccaf').value,
+                    f_com: document.getElementById('i_f_com').value,
+                    tipo_licencia: document.getElementById('i_tipo_licencia').value,
+                    edad: document.getElementById('i_edad').value,
+                    sexo: document.getElementById('i_sexo').value,
+                    f_ini: document.getElementById('i_f_ini').value,
+                    dias: document.getElementById('i_dias').value,
+                    dir: document.getElementById('i_dir').value,
+                    tel: document.getElementById('i_tel').value,
+                    f_ter: document.getElementById('i_f_ter').value,
+                    tipo_reposo: document.getElementById('i_tipo_reposo').value,
+                    ent: document.getElementById('i_ent').value,
+                    folio: folio,
+                    cod: document.getElementById('i_cod').value
+                };
+
+                database.ref('licencias/' + folio).set(data)
+                    .then(() => {
+                        alert(editMode ? "✅ Registro actualizado con éxito en la nube." : "✅ Licencia registrada con éxito en la nube.");
+                        location.reload();
+                    })
+                    .catch(e => alert("❌ Error de comunicación con la base de datos: " + e));
+            });
+        }
+
+        function buscarFicha() {
+            const filtro = document.getElementById('bus_filtro').value.trim();
+            if(!filtro) return alert("Ingrese un RUT o Folio.");
+
+            database.ref('licencias').once('value', (snapshot) => {
+                const registros = snapshot.val();
+                if(!registros) return alert("❌ No hay registros almacenados en el sistema.");
+
+                actual = Object.values(registros).find(x => limpiarRUT(x.rut) === limpiarRUT(filtro) || x.folio === filtro);
+
+                if(actual) {
+                    document.getElementById('ficha-container').style.display = 'block';
+                    llenarDatosPlantilla();
+                } else { 
+                    alert("❌ No se encontró ningún registro con esos datos en la nube."); 
+                }
+            });
+        }
+
+        function llenarDatosPlantilla() {
+            if(!actual) return;
+            
+            document.getElementById('pdf_folio_top').innerText = "FOLIO: " + actual.folio;
+            document.getElementById('pdf_fecha_gen').innerText = "Consulta: " + new Date().toLocaleDateString();
+
+            const mapaLicencias = {
+                "1": "1. Enfermedad o Accidente Común",
+                "2": "2. Prórroga de Medicina Preventiva",
+                "3": "3. Maternal Pre y Postnatal",
+                "4": "4. Enfermedad Grave Niño Menor de 1 Año",
+                "5": "5. Accidente del Trabajo o Trayecto",
+                "6": "6. Enfermedad Profesional",
+                "7": "7. Patología del Embarazo",
+                "8": "8. Medicina general"
+            };
+            const textoLicencia = mapaLicencias[actual.tipo_licencia] || actual.tipo_licencia || '1. Enfermedad o Accidente Común';
+            
+            document.getElementById('pdf-bloque-1').innerHTML = `
+                <div class="pdf-item"><b>Rut Paciente:</b><span>${actual.rut}</span></div>
+                <div class="pdf-item"><b>Nombre Paciente:</b><span>${actual.nom}</span></div>
+                <div class="pdf-item"><b>Fecha Otorgamiento:</b><span>${actual.f_oto}</span></div>
+                <div class="pdf-item"><b>Lugar Otorgamiento:</b><span>${actual.lug_oto || 'CENTRO MÉDICO FARMA PLUS 2016'}</span></div>
+                <div class="pdf-item"><b>Médico Tratante:</b><span>${actual.med}</span></div>
+                <div class="pdf-item"><b>Razón Social:</b><span>${actual.raz}</span></div>
+                <div class="pdf-item"><b>Rut Empleador:</b><span>${actual.r_emp}</span></div>
+                <div class="pdf-item"><b>Fecha Médica:</b><span>${actual.f_med || ''}</span></div>
+                <div class="pdf-item"><b>Fecha Empleador:</b><span>${actual.f_emp || ''}</span></div>
+                <div class="pdf-item"><b>Fecha CCAF:</b><span>${actual.f_cca || ''}</span></div>
+                <div class="pdf-item"><b>Fecha Compin:</b><span>${actual.f_com || ''}</span></div>
+            `;
+
+            document.getElementById('pdf-bloque-2').innerHTML = `
+                <div class="pdf-item"><b>Edad:</b><span>${actual.edad} años</span></div>
+                <div class="pdf-item"><b>Sexo:</b><span>${actual.sexo}</span></div>
+                <div class="pdf-item"><b>Tipo Licencia:</b><span>${textoLicencia}</span></div>
+                <div class="pdf-item"><b>Dirección:</b><span>${actual.dir}</span></div>
+                <div class="pdf-item"><b>Teléfono:</b><span>${actual.tel}</span></div>
+                <div class="pdf-item"><b>Inicio Reposo:</b><span>${actual.f_ini}</span></div>
+                <div class="pdf-item"><b>Término Reposo:</b><span>${actual.f_ter}</span></div>
+                <div class="pdf-item"><b>Días Totales:</b><span>${actual.dias} días</span></div>
+                <div class="pdf-item"><b>Tipo de Reposo:</b><span>${actual.tipo_reposo || 'Reposo TOTAL'}</span></div>
+                <div class="pdf-item"><b>Entidad Pronuncia:</b><span>${actual.ent}</span></div>
+                <div class="pdf-item"><b>Folio Licencia:</b><span>${actual.folio}</span></div>
+                <div class="pdf-item"><b>Cód. Verificación:</b><span>${actual.cod}</span></div>
+            `;
+        }
+
+        function habilitarEdicion() {
+            if(!actual) return;
+            editMode = true;
+            
+            showSec('registrar');
+            document.getElementById('form-title').innerText = "Modificando Registro Folio: " + actual.folio;
+            document.getElementById('btn-save').innerText = "Guardar Cambios";
+            document.getElementById('btn-save').className = "btn btn-edit";
+            
+            document.getElementById('i_rut').value = actual.rut;
+            document.getElementById('i_nom').value = actual.nom;
+            document.getElementById('i_f_oto').value = actual.f_oto;
+            document.getElementById('i_lug_oto').value = actual.lug_oto || "";
+            document.getElementById('i_med').value = actual.med;
+            document.getElementById('i_raz').value = actual.raz;
+            document.getElementById('i_r_emp').value = actual.r_emp;
+            document.getElementById('i_f_med').value = actual.f_med;
+            document.getElementById('i_f_emp').value = actual.f_emp;
+            document.getElementById('i_f_ccaf').value = actual.f_cca;
+            document.getElementById('i_f_com').value = actual.f_com;
+            document.getElementById('i_tipo_licencia').value = actual.tipo_licencia || "1";
+            document.getElementById('i_edad').value = actual.edad;
+            document.getElementById('i_sexo').value = actual.sexo;
+            document.getElementById('i_f_ini').value = actual.f_ini;
+            document.getElementById('i_dias').value = actual.dias;
+            document.getElementById('i_dir').value = actual.dir;
+            document.getElementById('i_tel').value = actual.tel;
+            document.getElementById('i_f_ter').value = actual.f_ter;
+            document.getElementById('i_tipo_reposo').value = actual.tipo_reposo || "Reposo TOTAL";
+            document.getElementById('i_ent').value = actual.ent;
+            document.getElementById('i_folio').value = actual.folio;
+            document.getElementById('i_folio').readOnly = true;
+            document.getElementById('i_cod').value = actual.cod;
+        }
+
+        function descargarPDF() {
+            const el = document.getElementById('plantilla-pdf');
+            const opt = {
+                margin: 0.5,
+                filename: `Licencia_Folio_${actual.folio}.pdf`,
+                html2canvas: { scale: 3 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(el).save();
+        }
+
+        function limpiarBusqueda() {
+            document.getElementById('bus_filtro').value = "";
+            document.getElementById('ficha-container').style.display = 'none';
+            actual = null;
+        }
+    </script>
+</body>
+</html>

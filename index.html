@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="icon" type="image/png" href="descarga.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medipass - Portal de Consultas</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root { --medipass-cyan: #1eaa9c; --bg-viewer: #525659; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Open Sans', sans-serif; }
+        body { background: white; overflow-x: hidden; }
+
+        /* HEADER */
+        .top-nav { background: var(--medipass-cyan); height: 95px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; }
+        .logo-container { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-circle { width: 45px; height: 45px; background: url('descarga.png') no-repeat center/contain; flex-shrink: 0; }
+        .logo-text { font-size: 38px; font-weight: 500; color: white; letter-spacing: -1px; }
+        .header-right { color: white; text-align: right; }
+        .header-right .info-msg { font-size: 11px; margin-bottom: 2px; }
+        .header-right .phone { font-size: 26px; font-weight: 500; white-space: nowrap; }
+
+        /* BUSQUEDA */
+        .main-wrapper { display: flex; flex-direction: column; align-items: center; padding: 40px 15px; }
+        .tabs-container { display: flex; width: 100%; max-width: 500px; gap: 4px; }
+        .tab-item { flex: 1; background: var(--medipass-cyan); color: white; padding: 18px 5px; text-align: center; border: 2px solid white; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .tab-item i { font-size: 38px !important; margin-bottom: 8px; }
+        .tab-item span { font-size: 13px; font-weight: 600; }
+        .tab-item.active { background: white; color: var(--medipass-cyan); border: 3px solid var(--medipass-cyan); border-bottom: none; position: relative; z-index: 2; margin-bottom: -3px; }
+        
+        .search-box { width: 100%; max-width: 500px; border: 3px solid var(--medipass-cyan); padding: 25px; background: white; }
+        .search-box h2 { background: var(--medipass-cyan); color: white; font-size: 14px; padding: 10px; margin-bottom: 20px; text-align: center; font-weight: bold; }
+        .input-control { width: 100%; padding: 14px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 12px; font-size: 15px; outline: none; }
+        
+        /* AJUSTE A LA IZQUIERDA */
+        .help-link { font-size: 12px; color: #666; text-decoration: underline; cursor: pointer; display: block; margin-bottom: 15px; text-align: left; }
+        
+        .btn-consultar { background: var(--medipass-cyan); color: white; border: none; padding: 14px 30px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; }
+
+        /* VISOR */
+        #doc-viewer { display: none; flex-direction: column; align-items: center; background: var(--bg-viewer); min-height: 100vh; }
+        .viewer-nav { display: flex; gap: 8px; padding: 15px; width: 100%; background: #333; justify-content: center; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+        .nav-btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        .nav-btn.active { background: white; color: black; }
+        .nav-btn.download { background: #28a745; color: white; }
+
+        .sheet-viewport { width: 100%; display: flex; justify-content: center; padding: 20px 0; overflow-x: hidden; }
+        .paper-sheet { background: white; width: 800px; padding: 50px; box-shadow: 0 0 20px rgba(0,0,0,0.5); color: black; display: none; position: relative; flex-shrink: 0; }
+        .paper-sheet.active { display: block; }
+
+        /* ESTILOS INTERNOS */
+        .section-title { font-weight: bold; font-size: 16px; margin: 18px 0 8px 0; border-bottom: 1px solid #000; padding-bottom: 2px; }
+        .data-row { display: flex; font-size: 14px; margin-bottom: 5px; }
+        .label { font-weight: bold; width: 230px; flex-shrink: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        th, td { border: 1px solid #000; padding: 8px; text-align: left; }
+        th { background: #f2f2f2; font-weight: bold; }
+
+        .float-comp { position: absolute; top: 35px; right: 40px; text-align: center; cursor: pointer; color: #007bff; display: flex; flex-direction: column; align-items: center; z-index: 5; }
+        .float-comp i { font-size: 42px; margin-bottom: 5px; color: #17a2b8; border: 1px solid #ccc; padding: 6px; border-radius: 6px; background: #fff; }
+        .float-comp span { font-size: 11px; font-weight: bold; width: 85px; line-height: 1.2; text-decoration: underline; }
+
+        /* ZOOM EN MOVILES */
+        @media (max-width: 820px) {
+            .paper-sheet { transform: scale(0.68); transform-origin: top center; margin-bottom: -250px; }
+        }
+        @media (max-width: 600px) {
+            .top-nav { height: 80px; padding: 0 3%; }
+            .logo-text { font-size: 26px; }
+            .header-right .phone { font-size: 18px; }
+            .paper-sheet { transform: scale(0.48); margin-bottom: -410px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <a href="#" class="logo-container">
+            <div class="logo-circle"></div>
+            <span class="logo-text">medipass</span>
+        </a>
+        <div class="header-right">
+            <div class="info-msg">Más información contáctenos al:</div>
+            <div class="phone"><i class="fa fa-phone"></i> 2 2588 8629</div>
+        </div>
+    </div>
+
+    <div class="main-wrapper" id="panel-busqueda">
+        <div class="tabs-container">
+            <div class="tab-item"><i class="fa-solid fa-user-md"></i><span>Médicos</span></div>
+            <div class="tab-item"><i class="fa-solid fa-user-tie"></i><span>Empleadores</span></div>
+            <div class="tab-item active"><i class="fa-solid fa-user-injured"></i><span>Trabajadores</span></div>
+        </div>
+        <div class="search-box">
+            <h2>CONSULTA EL ESTADO DE LME</h2>
+            <input type="text" id="input_rut" class="input-control" placeholder="RUT Paciente">
+            <input type="text" id="input_folio" class="input-control" placeholder="Folio Licencia Médica">
+            <input type="text" id="input_cod" class="input-control" placeholder="Código de verificación">
+            <span class="help-link">¿Qué es el código de verificación?</span>
+            <button class="btn-consultar" onclick="ejecutarConsulta()">CONSULTAR</button>
+        </div>
+    </div>
+
+    <div id="doc-viewer">
+        <div class="viewer-nav">
+            <button class="nav-btn active" id="btn1" onclick="switchTab(1)">Ver Estado</button>
+            <button class="nav-btn" id="btn2" onclick="switchTab(2)">Ver Comprobante</button>
+            <button class="nav-btn download" onclick="descargarPDF()"><i class="fa fa-download"></i> Descargar</button>
+            <button class="nav-btn" style="background:#f44336; color:white;" onclick="location.reload()">Cerrar</button>
+        </div>
+
+        <div class="sheet-viewport">
+            <div class="paper-sheet active" id="sheet1">
+                <div class="float-comp" onclick="switchTab(2)">
+                    <i class="fa-solid fa-file-invoice"></i>
+                    <span>Ver Comprobante</span>
+                </div>
+                <h2 style="font-size: 19px; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 25px;">ESTADO DE LA LICENCIA MÉDICA:</h2>
+                
+                <div class="section-title">Datos del Paciente:</div>
+                <div class="data-row"><div class="label">Rut:</div><div id="p1_rut"></div></div>
+                <div class="data-row"><div class="label">Nombre:</div><div id="p1_nom"></div></div>
+
+                <div class="section-title">Datos del otorgamiento de la licencia médica electrónica (LME)</div>
+                <div class="data-row"><div class="label">Folio:</div><div id="p1_fol"></div></div>
+                <div class="data-row"><div class="label">Lugar de otorgamiento:</div><div id="p1_lug_oto"></div></div>
+                <div class="data-row"><div class="label">Fecha de otorgamiento:</div><div id="p1_f_oto"></div></div>
+                <div class="data-row"><div class="label">Inst. Salud Previsional:</div><div id="p1_ent"></div></div>
+                <div class="data-row"><div class="label">Nombre del médico:</div><div id="p1_med"></div></div>
+
+                <div class="section-title">Datos del Empleador:</div>
+                <div class="data-row"><div class="label">Rut:</div><div id="p1_emp_rut">78.384.570-9</div></div>
+                <div class="data-row"><div class="label">Razón Social:</div><div id="p1_emp_raz">Comercializadora Quick Meal</div></div>
+
+                <div class="section-title">Tramitación de la licencia médica electrónica (LME):</div>
+                <table>
+                    <thead><tr><th>Fecha</th><th>Estado</th><th>Entidad</th><th>Observación</th></tr></thead>
+                    <tbody id="tabla_p1"></tbody>
+                </table>
+                <p style="font-size: 12px; margin-top: 30px;">Si usted desea ver o imprimir una copia de la licencia médica electrónica (LME), presione el siguiente link: <span onclick="switchTab(2)" style="color:orange; text-decoration:underline; font-weight:bold; cursor:pointer;">Ver licencia electrónica</span>. Aquí podrá ver los últimos datos registrados en ella. Esta copia no será válida para realizar trámites.</p>
+            </div>
+
+            <div class="paper-sheet" id="sheet2">
+                <div style="display:flex; justify-content:space-between; align-items:start; font-size:11px;">
+                    <div><span id="p2_f_emision_top"></span><br>18:48<br><img src="logo.png" width="45" style="margin-top:5px; border-radius:50%;"></div>
+                    <div style="text-align:center; flex:1; padding:0 20px;">
+                        <h1 style="font-size:16px; text-decoration:underline; font-weight:bold;">COMPROBANTE DE LICENCIA MÉDICA ELECTRÓNICA</h1>
+                        <p style="font-style:italic; font-size:11px; margin-top:6px;">Mientras no se autorice por la contraloría médica competente, este documento no constituye más que una propuesta del profesional que lo emite.</p>
+                    </div>
+                    <div style="text-align:right;">
+                        <img src="https://bwipjs-api.metafloor.com/?bcid=code128&text=402214003100016&scale=1&height=8" width="140">
+                        <div style="font-size:11px; font-family:monospace; margin-top:2px;">402214003100016</div>
+                    </div>
+                </div>
+
+                <div style="text-align:center; border-top:1px solid #000; border-bottom:1px solid #000; margin:15px 0; padding:12px; font-size:14px;">
+                    <b>Operador: 4 (MEDIPASS)</b><br>
+                    <b>Folio Licencia: <span id="p2_fol"></span></b><br>
+                    <b>Estado: 1 (Otorgada)</b>
+                </div>
+
+                <div class="section-title">1. Identificación del Trabajador</div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; font-size:13px; margin-top:10px;">
+                    <div><b>Nombre:</b> <b id="p2_nom" style="text-transform:uppercase;"></b></div>
+                    <div><b>RUT:</b> <b id="p2_rut"></b></div>
+                    <div><b>Edad:</b> <b id="p2_edad"></b></div>
+                    <div><b>Sexo:</b> <b id="p2_sexo"></b></div>
+                    <div><b>Fecha de Emisión:</b> <b id="p2_f_emision"></b></div>
+                    <div><b>Inicio de Reposo:</b> <b id="p2_f_ini"></b></div>
+                    <div><b>N° de días:</b> <b id="p2_dias"></b></div>
+                    <div><b>Tipo de Licencia:</b> <b id="p2_tipo_licencia" style="color: #1f8a7f;"></b></div>
+                </div>
+
+                <div class="section-title">2. Identificación del Hijo</div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; font-size:13px; margin-top:5px;">
+                    <div><b>Nombre:</b> -</div><div><b>Fecha nacimiento:</b> -</div>
+                    <div><b>RUN:</b> -</div>
+                </div>
+
+                <div class="section-title">3. Datos de Reposo</div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; font-size:13px; margin-top:10px;">
+                    <div><b>Fecha Inicio:</b> <b id="p3_f_ini"></b></div>
+                    <div><b>Fecha Término:</b> <b id="p3_f_ter"></b></div>
+                    <div><b>N° Días:</b> <b id="p3_dias"></b></div>
+                    <div><b>Tipo de Reposo:</b> <b id="p3_tipo_reposo"></b></div>
+                    <div style="grid-column: span 2; display:flex;"><b style="width:150px;">Dirección de Reposo:</b> <b id="p3_dir"></b></div>
+                    <div><b>Teléfono:</b> <b id="p3_tel"></b></div>
+                </div>
+
+                <div class="section-title">4. Datos del Prestador</div>
+                <div style="font-size:13px; margin-top:10px; line-height:1.6;">
+                    <div><b>Razón Social:</b> <b id="p4_razon_social"></b></div>
+                    <div><b>Profesional:</b> <b id="p4_medico"></b></div>
+                    <div><b>Entidad que pronuncia:</b> <b id="p4_entidad"></b></div>
+                </div>
+
+                <div style="font-size:11px; text-align:justify; margin-top:25px; line-height:1.5;">
+                    <p>Esta licencia médica fue puesta a disposition de su empleador, en los términos señalados en los artículos 69 y 70 del D.S. N° 3. <b>Ud. NO requiere presentar este documento a su empleador.</b></p>
+                    <p style="margin-top:10px;">El contenido de la licencia médica electrónica es el mismo que tiene el formulario de papel y la tramitación se enmarca dentro de la legalidad vigente.</p>
+                    <p style="margin-top:10px;">Si Ud requiere mayor información puede contactarse a <b>FONASA: <u>www.fonasa.cl</u>, fono <u>600-3603000</u></b>, Superintendencia de Seguridad Social (SUSESO): <b><u>www.suseso.cl</u></b> o directamente en el sitio web <b><u>lme.gob.cl</u></b></p>
+                    
+                    <div style="background:#f2f2f2; padding:15px; margin-top:15px; border:1px solid #ccc; font-weight:bold; font-size:12px;">
+                        Acceda a <u>https://medipaass.netlify.app/</u> - RUT: <span id="f_rut"></span> | Folio: <span id="f_fol"></span> | Código: <span id="f_cod"></span>
+                    </div>
+                    
+                    <p style="margin-top:12px;">Conozca el estado de tramitación accediendo al sitio <u>https://medipaass.netlify.app/</u>, e ingresando <b>RUT: <span id="f_rut2"></span>, Folio: <span id="f_fol2"></span>, Código: <span id="f_cod2"></span></b></p>
+                    
+                    <p style="font-weight:bold; margin-top:10px; font-size:12px; text-align:center;">VALIDE LA LICENCIA EN <u>https://medipaass.netlify.app/</u></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCfn89wEO2Hu0HpcvqKMgPj87VXSJ7K8t4",
+            authDomain: "medipass-sistema.firebaseapp.com",
+            databaseURL: "https://medipass-sistema-default-rtdb.firebaseio.com",
+            projectId: "medipass-sistema",
+            storageBucket: "medipass-sistema.firebasestorage.app",
+            messagingSenderId: "500116975368",
+            appId: "1:500116975368:web:5a1421479c9735f0e646bd"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        function ejecutarConsulta() {
+            const rutInput = document.getElementById('input_rut').value.trim();
+            const folInput = document.getElementById('input_folio').value.trim();
+            const codInput = document.getElementById('input_cod').value.trim();
+            
+            if(!rutInput || !folInput) { alert("Ingrese RUT y Folio"); return; }
+
+            database.ref('licencias/' + folInput).once('value').then(snap => {
+                const p = snap.val();
+                
+                function limpiarRUT(r) { return r.replace(/[^0-9kK]/g, '').toUpperCase(); }
+
+                if(p && limpiarRUT(p.rut) === limpiarRUT(rutInput)) {
+                    poblar(p);
+                    document.getElementById('panel-busqueda').style.display='none';
+                    document.getElementById('doc-viewer').style.display='flex';
+                    window.scrollTo(0,0);
+                } else { 
+                    alert("Licencia no encontrada o los datos no coinciden"); 
+                }
+            }).catch(e => { alert("Error de conexión"); });
+        }
+
+        function poblar(p) {
+            function formatearFecha(f) {
+                if(!f) return '';
+                const parts = f.split('-');
+                return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : f;
+            }
+
+            const mapaLicencias = {
+                "1": "1. ENFERMEDAD O ACCIDENTE COMÚN",
+                "2": "2. PRÓRROGA DE MEDICINA PREVENTIVA",
+                "3": "3. MATERNAL PRE Y POSTNATAL",
+                "4": "4. ENFERMEDAD GRAVE NIÑO MENOR DE 1 AÑO",
+                "5": "5. ACCIDENTE DEL TRABAJO O TRAYECTO",
+                "6": "6. ENFERMEDAD PROFESIONAL",
+                "7": "7. PATOLOGÍA DEL EMBARAZO",
+                "8": "8. MEDICINA GENERAL"
+            };
+            const tipoLicenciaTexto = mapaLicencias[p.tipo_licencia] || p.tipo_licencia || "1. ENFERMEDAD O ACCIDENTE COMÚN";
+
+            // HOJA 1: Ver Estado
+            document.getElementById('p1_rut').innerText = p.rut;
+            document.getElementById('p1_nom').innerText = p.nom;
+            document.getElementById('p1_fol').innerText = p.folio;
+            document.getElementById('p1_lug_oto').innerText = p.lug_oto || "CENTRO MÉDICO FARMA PLUS 2016";
+            document.getElementById('p1_f_oto').innerText = formatearFecha(p.f_oto);
+            document.getElementById('p1_ent').innerText = p.ent || "FONASA";
+            document.getElementById('p1_med').innerText = p.med;
+            
+            document.getElementById('p1_emp_rut').innerText = p.r_emp || '78.384.570-9';
+            document.getElementById('p1_emp_raz').innerText = p.raz || 'Comercializadora Quick Meal';
+
+            document.getElementById('tabla_p1').innerHTML = `
+                <tr><td>${formatearFecha(p.f_oto) || '-'}</td><td>Otorgada</td><td>Médico</td><td>Otorgamiento correcto</td></tr>
+                <tr><td>${formatearFecha(p.f_emp) || '-'}</td><td>Tramitada (Afiliado por Empleador)</td><td>Empleador</td><td>Recibida por RRHH</td></tr>
+                <tr><td>${formatearFecha(p.f_cca) || '-'}</td><td>S2 Validada por CCAF(t)</td><td>CCAF</td><td>Validación CCAF ok</td></tr>
+                <tr><td>${formatearFecha(p.f_com) || '-'}</td><td>Pronunciada para CCAF</td><td>Compin</td><td>Cierre de caso</td></tr>
+            `;
+
+            // HOJA 2: Ver Comprobante
+            document.getElementById('p2_fol').innerText = p.folio;
+            document.getElementById('p2_nom').innerText = p.nom;
+            document.getElementById('p2_rut').innerText = p.rut;
+            
+            document.getElementById('p2_edad').innerText = p.edad ? p.edad + " años" : "-";
+            document.getElementById('p2_sexo').innerText = p.sexo || "-";
+            document.getElementById('p2_f_emision').innerText = formatearFecha(p.f_oto) || "-";
+            document.getElementById('p2_f_emision_top').innerText = formatearFecha(p.f_oto) || "-";
+            document.getElementById('p2_f_ini').innerText = formatearFecha(p.f_ini) || "-";
+            document.getElementById('p2_dias').innerText = p.dias || "-";
+            document.getElementById('p2_tipo_licencia').innerText = tipoLicenciaTexto;
+
+            // Bloque 3: Datos de reposo
+            document.getElementById('p3_f_ini').innerText = formatearFecha(p.f_ini) || "-";
+            document.getElementById('p3_f_ter').innerText = formatearFecha(p.f_ter) || "-";
+            document.getElementById('p3_dias').innerText = p.dias || "-";
+            document.getElementById('p3_tipo_reposo').innerText = p.tipo_reposo || "Reposo TOTAL";
+            document.getElementById('p3_dir').innerText = p.dir || "-";
+            document.getElementById('p3_tel').innerText = p.tel || "-";
+
+            // Bloque 4: Datos del prestador
+            document.getElementById('p4_razon_social').innerText = p.raz || "CENTRO MÉDICO FARMA PLUS 2016";
+            document.getElementById('p4_medico').innerText = p.med || "-";
+            document.getElementById('p4_entidad').innerText = p.ent || "FONASA";
+
+            // Datos inferiores de validación
+            document.getElementById('f_rut').innerText = p.rut;
+            document.getElementById('f_rut2').innerText = p.rut;
+            document.getElementById('f_fol').innerText = p.folio;
+            document.getElementById('f_fol2').innerText = p.folio;
+            document.getElementById('f_cod').innerText = p.cod || "GH4RR";
+            document.getElementById('f_cod2').innerText = p.cod || "GH4RR";
+        }
+
+        function switchTab(n) {
+            document.querySelectorAll('.paper-sheet').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('sheet' + n).classList.add('active');
+            document.getElementById('btn' + n).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        function descargarPDF() {
+            const element = document.querySelector('.paper-sheet.active');
+            const folio = document.getElementById('p1_fol').innerText;
+            const opt = {
+                margin: 0,
+                filename: `Licencia_${folio}.pdf`,
+                image: { type: 'jpeg', quality: 1 },
+                html2canvas: { scale: 3, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
+</body>
+</html>
